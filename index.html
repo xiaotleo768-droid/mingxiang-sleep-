@@ -195,14 +195,14 @@ $('src').addEventListener('click', () => {
 // audio/ 里是录音编好的片段，每段的头尾都对得上。按时长把片段首尾相接，拼成一个完整音频再播放：
 // 锁屏后网页脚本会停，但音频照样放完、变小、结束。
 const LONG = 8334 * 1152 / 32000, INTRO = 260 * 1152 / 32000, CYC = LONG / 32; // 5 分钟一段；一次呼吸约 9.4 秒
-const V = '1', mem = new Map(), busy = new Map();
+const V = '2', mem = new Map(), busy = new Map();
 function plan() { // s1 呼吸，s2 六声磬，m 渐稀，r2 最稀的循环，f2/f0 渐弱到无声
   const p = st.breath ? ['s1'] : ['i']; let left = st.min / 5 - (st.breath ? 1 : 0) - 1;
   if (st.bell) { p.push('s2'); left--; }
   if (left > 0) { p.push('m'); while (--left > 0) p.push('r2'); p.push('f2'); } else p.push('f0');
   return p.map(x => st.scene + '-' + x);
 }
-const store = async () => { try { return await caches.open('xideng-' + V); } catch (e) { return null; } };
+const store = async () => { try { for (const k of await caches.keys()) if (/^xideng-/.test(k) && k !== 'xideng-' + V) await caches.delete(k); return await caches.open('xideng-' + V); } catch (e) { return null; } };
 function load(n) {
   if (mem.has(n)) return Promise.resolve();
   if (busy.has(n)) return busy.get(n).done;
@@ -211,7 +211,7 @@ function load(n) {
     const u = 'audio/' + n + '.mp3', c = await store(); let r = null;
     try { r = c && await c.match(u); } catch (e) {}
     if (!r) {
-      r = await fetch(u); if (!r.ok) throw new Error(n);
+      r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) throw new Error(n);
       const q = [], rd = r.body && r.body.getReader ? r.body.getReader() : null;
       if (rd) for (let x; !(x = await rd.read()).done;) { q.push(x.value); job.got += x.value.length; meter(); } else q.push(await r.arrayBuffer());
       const b = new Blob(q, { type: 'audio/mpeg' }); mem.set(n, b);
@@ -260,7 +260,7 @@ function play() {
   url = assemble(); au.loop = false; au.src = url;
   au.play().then(() => {
     live = true; touched = performance.now();
-    say('', breathing ? '声音升起时吸气，落下时呼气。闭上眼睛也能跟。' : bodyAt < 0 ? `可以锁屏了。声音会越来越少，${st.min} 分钟后停。` : '听到磬声，就松开一处，从脚开始。');
+    say('', breathing ? '声音浮起来时吸气，沉下去时呼气。闭上眼睛也能跟。' : bodyAt < 0 ? `可以锁屏了。声音会越来越少，${st.min} 分钟后停。` : '听到磬声，就松开一处，从脚开始。');
     if ('mediaSession' in navigator) {
       try {
         navigator.mediaSession.metadata = new MediaMetadata({ title: names[st.scene], artist: '熄灯' });
