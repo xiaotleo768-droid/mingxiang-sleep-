@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>熄灯</title>
+<meta name="claude:search" content="熄灯：睡前放松和冥想用的网页。选一种真实录音（夜琴、夜雨、雨中琴、山钟）和时长，先跟着月亮和声音慢呼吸，再听六声磬从脚到脸依次放松，之后画面全黑，声音越来越少，自己停下。画面是夜色里的湖、雨中屋顶、雨中亭子和山。也叫助眠音乐、雨声、呼吸引导、身体扫描、睡眠定时器。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#120f10">
+<style>
+/* 每个场景一套夜色，月亮是唯一的亮处；开始之后整页慢慢变黑 */
+:root{color-scheme:dark;--moon:#f3e2c8;--ground:#171113;--ink:#f4ece0;--soft:#d3c6b8;
+--serif:"Songti SC","Noto Serif SC","Noto Serif CJK SC","Source Han Serif SC",STSong,SimSun,serif;
+--sans:"PingFang SC","HarmonyOS Sans SC","MiSans","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif}
+[data-scene=yuqin]{--moon:#eee9d6;--ground:#0a1719;--ink:#eef2ec;--soft:#b9cbc8}
+[data-scene=rain]{--moon:#e2e2d4;--ground:#101517;--ink:#eff1ed;--soft:#bcc6c4}
+[data-scene=bell]{--moon:#efe8cf;--ground:#0e1511;--ink:#f0f1e6;--soft:#bfcab6}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.55 var(--sans);overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--moon);outline-offset:3px;border-radius:8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-scene="qin">
+<style>
+#sky,#sky svg,#dim{position:fixed;inset:0;width:100%;height:100%}
+#sky svg{opacity:0;transition:opacity 1.6s ease}
+#sky svg.on{opacity:1}
+#sky .fall{animation:fall 1.1s linear infinite}
+#sky .fall.b{animation-duration:1.7s}
+@keyframes fall{to{transform:translate(-36px,240px)}}
+#sky .lit{transition:opacity 3s ease}
+.playing #sky .lit{opacity:0}
+.playing #sky .lit:nth-of-type(2){transition-delay:2s}
+.playing #sky .lit:nth-of-type(3){transition-delay:4.5s}
+#moon,#halo{position:fixed;left:50%;top:27%;border-radius:50%;pointer-events:none;will-change:transform}
+#moon{--s:clamp(92px,19vmin,168px);width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);background:radial-gradient(circle at 42% 38%,#fffaf0 0,var(--moon) 46%,color-mix(in srgb,var(--moon) 78%,#6b5a4c) 100%)}
+#halo{--s:clamp(330px,74vmin,660px);width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);background:radial-gradient(circle,color-mix(in srgb,var(--moon) 40%,transparent) 0,color-mix(in srgb,var(--moon) 13%,transparent) 34%,transparent 68%);opacity:.7}
+[data-scene=rain]:not(.playing) #moon,[data-scene=yuqin]:not(.playing) #moon{opacity:.62}
+#ring{position:fixed;left:50%;top:27%;--s:clamp(92px,19vmin,168px);width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);border-radius:50%;border:1.5px solid var(--moon);opacity:0;pointer-events:none}
+#ring.hit{animation:hit 7s ease-out}
+@keyframes hit{0%{opacity:.55;transform:scale(1)}100%{opacity:0;transform:scale(3.4)}}
+#dim{background:#000;opacity:0;pointer-events:none;transition:opacity 4s linear}
+</style>
+<div id="sky" aria-hidden="true"></div>
+<div id="dim"></div>
+<div id="halo" aria-hidden="true"></div>
+<div id="moon" aria-hidden="true"></div>
+<div id="ring" aria-hidden="true"></div>
+
+<style>
+#home{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;transition:opacity 1.4s ease,visibility 0s}
+.playing #home{opacity:0;visibility:hidden;transition:opacity 1.4s ease,visibility 0s 1.4s}
+header{padding:max(18px,env(safe-area-inset-top)) max(5vw,20px) 0;text-shadow:0 1px 14px rgb(0 0 0/.45)}
+h1{font:400 34px/1.1 var(--serif);margin:0;letter-spacing:.06em}
+header p{margin:6px 0 0;color:var(--ink);font-size:15px}
+#panel{padding:72px 0 max(20px,env(safe-area-inset-bottom));background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--ground) 82%,transparent) 26%,var(--ground) 60%)}
+#panel>div{width:min(620px,100% - 40px);margin-inline:auto}
+#scenes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#scenes button{padding:10px 2px 12px;text-align:center;min-height:68px;border-bottom:1px solid color-mix(in srgb,var(--soft) 34%,transparent);color:var(--soft);transition:color .5s}
+#scenes b{display:block;font:400 22px/1.25 var(--serif)}
+#scenes span{font-size:13px}
+#scenes [aria-checked=true]{color:var(--ink);box-shadow:inset 0 -3px 0 var(--moon)}
+.row{display:flex;align-items:center;gap:16px;min-height:48px;margin-top:8px}
+.row>:first-child{flex:none;width:4.2em;color:var(--soft);font-size:15px}
+#times{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:1;gap:4px}
+#times button{min-height:44px;border-radius:22px;color:var(--soft);font-variant-numeric:tabular-nums}
+#times [aria-checked=true]{background:color-mix(in srgb,var(--moon) 20%,transparent);color:var(--ink)}
+.sw{flex:1;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;text-align:left}
+.sw small{display:block;font-size:13px;line-height:1.4;color:var(--soft)}
+.sw i{flex:none;width:48px;height:28px;border-radius:14px;padding:3px;background:color-mix(in srgb,var(--soft) 28%,transparent);transition:background .3s}
+.sw i::before{content:"";display:block;width:22px;height:22px;border-radius:50%;background:var(--soft);transition:transform .3s,background .3s}
+.sw[aria-checked=true] i{background:color-mix(in srgb,var(--moon) 42%,transparent)}
+.sw[aria-checked=true] i::before{transform:translateX(20px);background:var(--moon)}
+#go{display:block;width:100%;min-height:56px;margin-top:14px;border-radius:28px;background:var(--moon);color:#1b1512;font:400 21px/1 var(--serif);letter-spacing:.12em}
+#note{margin:10px 0 0;text-align:center;font-size:13px;color:var(--soft);min-height:20px}
+#src{text-decoration:underline;text-underline-offset:3px;padding:12px 6px;margin:-12px 0}
+@media (max-height:640px){#panel{padding-top:28px}header p{display:none}#moon,#halo{top:20%}}
+</style>
+<main id="home">
+  <header><h1>熄灯</h1><p>选一种声音，躺好，按开始。</p></header>
+  <section id="panel"><div>
+    <div id="scenes" role="radiogroup" aria-label="声音">
+      <button role="radio" id="s-qin" data-v="qin" aria-checked="true"><b>夜琴</b><span>钢琴</span></button>
+      <button role="radio" id="s-rain" data-v="rain" aria-checked="false"><b>夜雨</b><span>小雨</span></button>
+      <button role="radio" id="s-yuqin" data-v="yuqin" aria-checked="false"><b>雨中琴</b><span>雨和钢琴</span></button>
+      <button role="radio" id="s-bell" data-v="bell" aria-checked="false"><b>山钟</b><span>铜磬和风</span></button>
+    </div>
+    <div class="row"><span id="lt">多少分钟</span>
+      <div id="times" role="radiogroup" aria-labelledby="lt">
+        <button role="radio" id="t-15" data-v="15" aria-checked="false">15</button>
+        <button role="radio" id="t-30" data-v="30" aria-checked="true">30</button>
+        <button role="radio" id="t-45" data-v="45" aria-checked="false">45</button>
+        <button role="radio" id="t-60" data-v="60" aria-checked="false">60</button>
+      </div></div>
+    <div class="row"><span>呼吸</span>
+      <button id="breath" class="sw" role="switch" aria-checked="true"><span>先用 5 分钟带我慢呼吸</span><i></i></button></div>
+    <div class="row"><span>磬声</span>
+      <button id="bell" class="sw" role="switch" aria-checked="true"><span>再用 5 分钟，听六声磬放松<small>一声松一处：脚、腿、腰腹、胸背、肩和手、脸</small></span><i></i></button></div>
+    <button id="go">开始</button>
+    <p id="note"><span id="msg" role="status">开车或做事时别用。</span> <button id="src" aria-expanded="false">声音来源</button></p>
+  </div></section>
+</main>
+
+<style>
+#night{position:fixed;inset:0;visibility:hidden;opacity:0;text-align:center;transition:opacity 1.6s ease}
+.playing #night{visibility:visible;opacity:1}
+#cue{position:absolute;left:0;right:0;top:calc(27% + clamp(120px,25vmin,230px));font:400 30px/1.2 var(--serif);letter-spacing:.3em;text-indent:.3em;margin:0;transition:opacity 1.2s;text-shadow:0 1px 16px rgb(0 0 0/.6)}
+#hint{position:absolute;left:24px;right:24px;top:calc(27% + clamp(120px,25vmin,230px) + 52px);margin:0;color:var(--ink);text-wrap:balance;transition:opacity 2s;text-shadow:0 1px 12px rgb(0 0 0/.7)}
+#ctl{position:absolute;left:0;right:0;bottom:max(36px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:16px;opacity:0;visibility:hidden;transition:opacity .6s,visibility 0s .6s}
+.awake #ctl{opacity:1;visibility:visible;transition:opacity .6s,visibility 0s}
+#ctl button{min-width:116px;min-height:52px;border-radius:26px;background:rgb(0 0 0/.42);border:1px solid color-mix(in srgb,var(--moon) 45%,transparent);color:var(--moon);font-size:17px}
+.off{opacity:0!important}
+</style>
+<div id="night" tabindex="-1">
+  <p id="cue" aria-hidden="true"></p>
+  <p id="hint"></p>
+  <div id="ctl"><button id="pause">暂停</button><button id="stop">结束</button></div>
+</div>
+<audio id="au" preload="auto" playsinline></audio>
+
+<script>
+{
+const $ = i => document.getElementById(i), B = document.body, au = $('au');
+const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- 画面 ---------- */
+const mul = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
+function ridge(seed, y, amp, sharp, fill) {
+  const r = mul(seed), w = [1, 2, 3, 5, 8, 13].map((k, i) => [k * (.8 + r() * .5), r() * 6.28, 1 / Math.pow(i + 1, sharp ? .95 : 1.7)]);
+  let d = `M0 1000L0 ${y}`;
+  for (let x = 0; x <= 1600; x += 10) { let h = 0; for (const [k, p, a] of w) { const s = Math.sin(x / 1600 * 6.28 * k + p); h += a * (sharp ? 1 - 2 * Math.abs(s) : s); } d += `L${x} ${(y - h * amp).toFixed(1)}`; }
+  return `<path d="${d}L1600 1000Z" fill="${fill}"/>`;
+}
+const sky = (id, a, b, c) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".34" stop-color="${b}"/><stop offset=".56" stop-color="${c}"/></linearGradient></defs><rect width="1600" height="1000" fill="url(#${id})"/>`;
+function glints(seed, top, n, col, spread) {
+  const r = mul(seed); let s = '';
+  for (let i = 0; i < n; i++) { const q = i / n, y = top + 6 + q * q * 330, w = (14 + spread * q) * (.35 + r()), x = 800 + (r() - .5) * (26 + spread * q * 1.1); s += `<rect x="${(x - w / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${(1.4 + q * 3.4).toFixed(1)}" rx="2" fill="${col}" opacity="${(.62 - q * .42).toFixed(2)}"/>`; }
+  return s;
+}
+function roof(x, y, w, h, body, tile, wall) {
+  return `<path d="M${x + 16} ${y - 2}h${w - 32}v${body}h${32 - w}z" fill="${wall}"/><path d="M${x - 16} ${y + 1}Q${x + w * .15} ${y - 6} ${x + w * .23} ${y - h}L${x + w * .77} ${y - h}Q${x + w * .85} ${y - 6} ${x + w + 16} ${y + 1}Q${x + w * .5} ${y + 9} ${x - 16} ${y + 1}Z" fill="${tile}"/><path d="M${x + w * .2} ${y - h - 5}h${w * .6}v6h${-w * .6}z" fill="${tile}"/>`;
+}
+const svg = (k, s) => `<svg id="v-${k}" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">${s}</svg>`;
+function reeds() {
+  const r = mul(91); let s = '';
+  for (let i = 0; i < 46; i++) { const left = i % 2, x = left ? 540 + r() * 150 - r() * 540 : 940 + r() * 620, h = 90 + r() * 130, b = (r() - .3) * 60; s += `<path d="M${x.toFixed(0)} 760Q${(x + b * .2).toFixed(0)} ${(740 - h * .6).toFixed(0)} ${(x + b).toFixed(0)} ${(740 - h).toFixed(0)}" stroke="#1d1416" stroke-width="${(1.6 + r() * 2.4).toFixed(1)}" fill="none"/>`; }
+  return s;
+}
+function rainLines(cls, n, seed, op) {
+  const r = mul(seed); let s = '';
+  for (let i = 0; i < n; i++) { const x = r() * 1680, y = r() * 240, l = 26 + r() * 46; for (let j = -1; j < 5; j++) s += `M${(x - j * 36).toFixed(0)} ${(y + j * 240).toFixed(0)}l${(-l * .15).toFixed(1)} ${l.toFixed(0)}`; }
+  return `<g class="fall ${cls}"><path d="${s}" stroke="#c9d4d2" stroke-width="1.3" opacity="${op}" fill="none"/></g>`;
+}
+const win = (x, y) => `<g class="lit"><rect x="${x}" y="${y}" width="22" height="26" fill="#e0b070"/><path d="M${x + 11} ${y}v26M${x} ${y + 13}h22" stroke="#4a3b2c" stroke-width="2"/></g>`;
+$('sky').innerHTML =
+  svg('qin', sky('gq', '#2a1f22', '#6f4d46', '#c1937290') + ridge(11, 462, 26, 0, '#8d6558') + ridge(29, 492, 17, 0, '#5d4340') +
+    `<rect y="506" width="1600" height="494" fill="#4b3633"/><rect y="506" width="1600" height="70" fill="#7a574d" opacity=".55"/>` + glints(5, 508, 34, '#f3dcbc', 150) + reeds() + ridge(63, 742, 11, 0, '#171113')) +
+  svg('yuqin', sky('gs', '#0f2226', '#26474d', '#6d918d') + ridge(19, 474, 30, 0, '#4a6e6e') + ridge(53, 492, 20, 0, '#34585b') +
+    `<rect y="506" width="1600" height="494" fill="#1f4247"/><rect y="506" width="1600" height="60" fill="#3a6165" opacity=".55"/>` + glints(8, 512, 26, '#dfe3d2', 170) +
+    (() => { const q = mul(23); let o = ''; for (let i = 0; i < 34; i++) { const d = q(), y = 530 + d * d * 330, w = (14 + d * 58) * (.6 + q() * .6); o += `<ellipse cx="${(q() * 1600).toFixed(0)}" cy="${y.toFixed(0)}" rx="${w.toFixed(0)}" ry="${(w * .17).toFixed(1)}" stroke="#b9d0ca" stroke-width="1.6" opacity="${(.16 + d * .2).toFixed(2)}" fill="none"/>`; } return o; })() +
+    `<path d="M858 602h170v-12H858z" fill="#0f2529"/><path d="M880 592v-92h7v92zM996 592v-92h7v92zM918 592v-88h5v88zM960 592v-88h5v88z" fill="#0f2529"/><path d="M846 504Q884 494 906 462Q930 446 941 428Q952 446 976 462Q998 494 1036 504Q941 514 846 504Z" fill="#0f2529"/><path d="M938 432h6v-18h-6z" fill="#0f2529"/><path d="M872 602v26M1012 602v26" stroke="#0f2529" stroke-width="7"/><g class="lit"><path d="M933 516h16v22h-16z" fill="#e6bd80"/><path d="M941 508v8" stroke="#0f2529" stroke-width="2"/></g>` +
+    ridge(71, 756, 10, 0, '#0a1719') + rainLines('', 24, 13, .3) + rainLines('b', 18, 29, .18)) +
+  svg('rain', sky('gr', '#1b2226', '#3b494d', '#74827f') + ridge(17, 470, 24, 0, '#57666700') + ridge(41, 484, 30, 0, '#536264') +
+    [[60, 566, 210], [330, 552, 190], [560, 562, 170], [760, 546, 200], [1010, 564, 180], [1230, 550, 220], [1480, 566, 180]].map(([x, y, w]) => roof(x, y, w, 44, 300, '#2e393c', '#46545680')).join('') +
+    [[-60, 650, 270], [250, 668, 240], [540, 646, 230], [812, 664, 250], [1110, 648, 250], [1400, 664, 260]].map(([x, y, w]) => roof(x, y, w, 58, 360, '#161d1f', '#232c2f')).join('') +
+    win(618, 668) + win(664, 668) + win(930, 688) + ridge(77, 780, 9, 0, '#101517') + rainLines('', 26, 3, .34) + rainLines('b', 20, 9, .2)) +
+  svg('bell', sky('gb', '#141d18', '#3c4c3e', '#9dab8c') + ridge(23, 430, 62, 1, '#7d8d74') + ridge(37, 490, 58, 1, '#596a56') +
+    ridge(58, 556, 50, 1, '#3a4a3c') + (() => { let s = ''; [[96, 0], [78, 34], [60, 66]].forEach(([w, d]) => s += roof(900 - w / 2, 574 - d, w, 13, 26, '#17211b', '#26352c')); return s + '<path d="M898 494h4v-26h-4z" fill="#17211b"/>'; })() +
+    ridge(83, 622, 30, 1, '#213028') + ridge(97, 716, 22, 1, '#0e1511'));
+
+/* ---------- 选择 ---------- */
+const st = { scene: 'qin', min: 30, breath: true, bell: true };
+try { const s = JSON.parse(localStorage.getItem('xideng') || '{}'); if ($('s-' + s.scene)) st.scene = s.scene; if ($('t-' + s.min)) st.min = +s.min; for (const k of ['breath', 'bell']) if (typeof s[k] === 'boolean') st[k] = s[k]; } catch (e) {}
+const names = { qin: '夜琴', rain: '夜雨', yuqin: '雨中琴', bell: '山钟' };
+function paint() {
+  B.dataset.scene = st.scene;
+  for (const e of document.querySelectorAll('#sky svg')) e.classList.toggle('on', e.id === 'v-' + st.scene);
+  for (const [g, v] of [['scenes', st.scene], ['times', String(st.min)]]) for (const b of $(g).children) { const on = b.dataset.v === v; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; }
+  for (const k of ['breath', 'bell']) $(k).setAttribute('aria-checked', st[k]);
+  try { localStorage.setItem('xideng', JSON.stringify(st)); } catch (e) {}
+}
+for (const [g, k] of [['scenes', 'scene'], ['times', 'min']]) {
+  $(g).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { st[k] = k === 'min' ? +b.dataset.v : b.dataset.v; paint(); prepare(); } });
+  $(g).addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const l = [...$(g).children], n = l[(l.indexOf(document.activeElement) + d + l.length) % l.length]; n.focus(); n.click(); });
+}
+for (const k of ['breath', 'bell']) $(k).addEventListener('click', () => { st[k] = !st[k]; paint(); prepare(); });
+$('src').addEventListener('click', () => {
+  const on = $('src').getAttribute('aria-expanded') !== 'true'; $('src').setAttribute('aria-expanded', on); $('src').textContent = on ? '收起' : '声音来源';
+  $('msg').textContent = on ? '钢琴：Salamander Grand Piano，Alexander Holm，CC BY 3.0，有改动。雨、风和铜磬：开源项目 Moodist 收录的录音。' : '开车或做事时别用。';
+});
+
+/* ---------- 备好声音 ---------- */
+// audio/ 里是录音编好的片段，每段的头尾都对得上。按时长把片段首尾相接，拼成一个完整音频再播放：
+// 锁屏后网页脚本会停，但音频照样放完、变小、结束。
+const LONG = 8334 * 1152 / 32000, INTRO = 260 * 1152 / 32000, CYC = LONG / 32; // 5 分钟一段；一次呼吸约 9.4 秒
+const V = '1', mem = new Map(), busy = new Map();
+function plan() { // s1 呼吸，s2 六声磬，m 渐稀，r2 最稀的循环，f2/f0 渐弱到无声
+  const p = st.breath ? ['s1'] : ['i']; let left = st.min / 5 - (st.breath ? 1 : 0) - 1;
+  if (st.bell) { p.push('s2'); left--; }
+  if (left > 0) { p.push('m'); while (--left > 0) p.push('r2'); p.push('f2'); } else p.push('f0');
+  return p.map(x => st.scene + '-' + x);
+}
+const store = async () => { try { return await caches.open('xideng-' + V); } catch (e) { return null; } };
+function load(n) {
+  if (mem.has(n)) return Promise.resolve();
+  if (busy.has(n)) return busy.get(n).done;
+  const job = { got: 0, all: /-i$/.test(n) ? 75e3 : /^(qin|bell)/.test(n) ? 2.4e6 : 3e6 };
+  job.done = (async () => {
+    const u = 'audio/' + n + '.mp3', c = await store(); let r = null;
+    try { r = c && await c.match(u); } catch (e) {}
+    if (!r) {
+      r = await fetch(u); if (!r.ok) throw new Error(n);
+      const q = [], rd = r.body && r.body.getReader ? r.body.getReader() : null;
+      if (rd) for (let x; !(x = await rd.read()).done;) { q.push(x.value); job.got += x.value.length; meter(); } else q.push(await r.arrayBuffer());
+      const b = new Blob(q, { type: 'audio/mpeg' }); mem.set(n, b);
+      try { if (c) await c.put(u, new Response(b)); } catch (e) {}
+    } else mem.set(n, await r.blob());
+  })().finally(() => { busy.delete(n); meter(); });
+  busy.set(n, job); return job.done;
+}
+let timer = 0, waiting = false;
+const need = () => [...new Set(plan())];
+const ready = () => need().every(n => mem.has(n));
+function prepare() { clearTimeout(timer); if (navigator.connection && navigator.connection.saveData) return; timer = setTimeout(() => fetchAll().catch(() => {}), 900); }
+async function fetchAll() { for (const n of need()) await load(n); } // 一段一段下，换场景时不会同时抢网速
+function meter() {
+  if (!waiting) return; let a = 0, g = 0;
+  for (const n of need()) { const j = busy.get(n), z = /-i$/.test(n) ? 75e3 : /^(qin|bell)/.test(n) ? 2.4e6 : 3e6; a += z; g += mem.has(n) ? z : j ? Math.min(z, j.got) : 0; }
+  $('hint').textContent = `正在下载声音 ${Math.floor(g / a * 100)}%，下过一次就不用再等`;
+}
+const assemble = () => URL.createObjectURL(new Blob(plan().map(n => mem.get(n)), { type: 'audio/mpeg' }));
+function wavHead(bytes, SR) {
+  const v = new DataView(new ArrayBuffer(44)), s = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  s(0, 'RIFF'); v.setUint32(4, 36 + bytes, true); s(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true);
+  v.setUint32(24, SR, true); v.setUint32(28, SR * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true); s(36, 'data'); v.setUint32(40, bytes, true);
+  return v.buffer;
+}
+const hush = (() => { const n = 11025; return URL.createObjectURL(new Blob([wavHead(n * 4, 22050), new Uint8Array(n * 4)], { type: 'audio/wav' })); })();
+
+/* ---------- 睡 ---------- */
+const PARTS = ['脚', '腿', '腰腹', '胸背', '肩和手', '脸'];
+let url = '', on = false, live = false, idle = 0, raf = 0, breathing = false, touched = 0, bodyAt = -1, quietAt = 0, struck = -1, shown = '';
+const say = (c, h) => { $('cue').textContent = c; $('hint').textContent = h; $('cue').classList.toggle('off', !c); $('hint').classList.toggle('off', !h); };
+const dim = v => { if ($('dim').style.opacity !== String(v)) $('dim').style.opacity = v; };
+function start() {
+  if (on) return;
+  on = true; live = false; breathing = st.breath; struck = -1; shown = '';
+  bodyAt = st.bell ? (st.breath ? LONG : INTRO) : -1; quietAt = (st.breath ? LONG - 12 : 0) + (st.bell ? (st.breath ? 12 : INTRO) + 27 * CYC : 0);
+  B.classList.add('playing'); $('home').inert = true; dim(.3); say('', '正在备好声音'); wake();
+  au.loop = true; au.src = hush; au.play().catch(() => {}); // 先在点击里放一段静音，手机才允许稍后接着放
+  if (ready()) return play();
+  waiting = true; meter(); const mine = url = {};
+  fetchAll().then(() => { waiting = false; if (on && url === mine) { url = ''; play(); } })
+    .catch(() => { waiting = false; if (on && url === mine) { url = ''; au.pause(); say('', '声音没下完，看看网络，点“结束”后再按一次开始。'); wake(true); } });
+}
+function play() {
+  if (!on) return;
+  url = assemble(); au.loop = false; au.src = url;
+  au.play().then(() => {
+    live = true; touched = performance.now();
+    say('', breathing ? '声音升起时吸气，落下时呼气。闭上眼睛也能跟。' : bodyAt < 0 ? `可以锁屏了。声音会越来越少，${st.min} 分钟后停。` : '听到磬声，就松开一处，从脚开始。');
+    if ('mediaSession' in navigator) {
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({ title: names[st.scene], artist: '熄灯' });
+        navigator.mediaSession.setActionHandler('play', () => au.play()); navigator.mediaSession.setActionHandler('pause', () => au.pause());
+      } catch (e) {}
+    }
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+  }).catch(() => { say('', '手机拦住了声音，点“继续”再放一次。'); $('pause').textContent = '继续'; live = true; wake(true); });
+}
+const ease = x => x * x * (3 - 2 * x);
+function tick() {
+  if (!on) return;
+  raf = requestAnimationFrame(tick);
+  const t = au.currentTime, quiet = (performance.now() - touched) / 1000;
+  if (breathing && t < LONG - 12) { // 跟呼吸
+    const p = t % CYC / CYC, e = p < .4 ? ease(p / .4) : 1 - ease((p - .4) / .6);
+    if (!still) { $('moon').style.transform = `scale(${(.72 + .62 * e).toFixed(3)})`; $('halo').style.transform = `scale(${(.7 + .5 * e).toFixed(3)})`; }
+    $('halo').style.opacity = (.35 + .6 * e).toFixed(3);
+    if (t > CYC - .3) { const c = p < .4 ? '吸' : '呼'; if (c !== shown) { shown = c; say(c, t < 2 * CYC ? '不用用力，跟不上也没关系。' : ''); } }
+    dim(quiet < 12 ? .3 : t < 150 ? .55 : .72);
+    $('moon').style.opacity = $('cue').style.opacity = t < 30 ? 1 : Math.max(.3, 1 - (t - 30) / 200).toFixed(3);
+  } else if (bodyAt >= 0 && t < quietAt) { // 六声磬
+    if (breathing || shown === '') { breathing = false; shown = '磬'; for (const i of ['moon', 'halo']) { $(i).style.transition = 'opacity 4s linear,transform 4s ease'; $(i).style.transform = 'none'; $(i).style.opacity = .42; } say('', '听到磬声，就松开一处，从脚开始。'); $('cue').style.opacity = ''; }
+    dim(quiet < 6 ? .5 : .74);
+    const k = Math.floor((t - bodyAt - CYC) / (4 * CYC)), q = (t - bodyAt - CYC) - k * 4 * CYC;
+    if (k >= 0 && k < 6 && k !== struck) { struck = k; say(PARTS[k], ''); $('ring').classList.remove('hit'); void $('ring').offsetWidth; if (q < 2) $('ring').classList.add('hit'); }
+    if (k >= 0) $('cue').classList.toggle('off', k > 5 || q > 16);
+  } else { // 全黑
+    if (breathing || shown !== '黑') { const first = shown === ''; breathing = false; shown = '黑'; $('cue').style.opacity = ''; if (!first) say('', '不用再跟了，随它去。'); touched = performance.now(); }
+    const lit = (performance.now() - touched) / 1000 < 14, o = lit ? .5 : 0;
+    if ($('dim').style.opacity !== (lit ? '0.5' : '1')) { dim(lit ? .5 : 1); fade(o); if (!lit) $('hint').classList.add('off'); }
+  }
+}
+const fade = o => { for (const i of ['moon', 'halo']) { $(i).style.transition = 'opacity 5s linear,transform 5s ease'; $(i).style.opacity = o; $(i).style.transform = 'none'; } };
+const reset = () => { for (const i of ['moon', 'halo', 'cue']) $(i).removeAttribute('style'); dim(0); shown = ''; };
+function wake(hold) {
+  B.classList.add('awake'); clearTimeout(idle); touched = performance.now();
+  if (!hold) idle = setTimeout(() => { if (!au.paused) B.classList.remove('awake'); }, 6000);
+}
+function end() {
+  on = false; waiting = false; cancelAnimationFrame(raf); $('ring').classList.remove('hit'); au.pause(); au.removeAttribute('src'); au.load();
+  if (typeof url === 'string' && url) URL.revokeObjectURL(url); url = '';
+  B.classList.remove('playing', 'awake'); $('home').inert = false; $('pause').textContent = '暂停'; reset(); $('go').focus({ preventScroll: true });
+}
+$('go').addEventListener('click', start);
+$('stop').addEventListener('click', end);
+$('pause').addEventListener('click', () => { if (live) au.paused ? au.play().catch(() => {}) : au.pause(); });
+au.addEventListener('play', () => { if (live) { $('pause').textContent = '暂停'; wake(); } });
+au.addEventListener('pause', () => { if (on && live && !au.ended) { $('pause').textContent = '继续'; wake(true); } });
+// 放完之后保持全黑，不会突然亮起来；碰一下屏幕才回到开头
+au.addEventListener('ended', () => { if (!live) return; cancelAnimationFrame(raf); live = false; B.classList.remove('awake'); say('', ''); dim(1); fade(0); });
+$('night').addEventListener('click', e => { if (e.target.closest('button')) return; if (on && !live && au.ended) return end(); wake(au.paused); });
+addEventListener('keydown', e => { if (!on) return; if (e.key === 'Escape') end(); else if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); $('pause').click(); } else wake(au.paused); });
+$('ctl').addEventListener('focusin', () => wake(au.paused));
+
+paint(); prepare();
+}
+</script>
+</body>
+</html>
